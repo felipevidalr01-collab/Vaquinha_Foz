@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vaquinha da Viagem - Foz do Iguaçu 2027</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            petrol: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+              950: '#082f49',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+    }
+    /* Custom scrollbar for horizontal tables on mobile */
+    ::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-100 selection:text-emerald-900 pb-20">
+
+  <!-- Toast / Notification Banner (Substitui alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation & Organizer Mode Toggle -->
+  <nav class="sticky top-0 z-40 bg-petrol-950/95 backdrop-blur-md text-white border-b border-petrol-800/60 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-inner shrink-0">
+          <i data-lucide="compass" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <span class="font-display font-bold text-sm sm:text-base tracking-tight block leading-tight">Vaquinha Foz 2027</span>
+          <span class="text-[11px] text-sky-300 block leading-tight">Brasil • Paraguai • Argentina</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <a href="#participar" class="hidden sm:inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-petrol-950 font-semibold text-xs px-3.5 py-2 rounded-xl transition shadow-sm">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          Garantir Vaga
+        </a>
+        <button id="toggle-organizer-btn" onclick="toggleOrganizerMode()" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl border border-petrol-700 bg-petrol-900/80 hover:bg-petrol-800 text-sky-100 transition cursor-pointer">
+          <i data-lucide="shield-check" id="org-icon" class="w-4 h-4 text-sky-400"></i>
+          <span id="org-label">Modo Organizador: OFF</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Organizer Settings Drawer (Visible only when Organizer Mode is ON) -->
+  <section id="organizer-panel" class="hidden bg-amber-50 border-b border-amber-200 transition-all">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-amber-200/80">
+        <div class="flex items-center gap-2.5">
+          <span class="p-2 rounded-xl bg-amber-500/20 text-amber-800">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+          </span>
+          <div>
+            <h2 class="font-display font-bold text-amber-950 text-sm sm:text-base">Painel de Controle do Organizador (Felipe Vidal)</h2>
+            <p class="text-xs text-amber-800">Edite a chave Pix, WhatsApp, valor estimado por pessoa e aprove depósitos pendentes na lista abaixo.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="resetDemoData()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 transition">
+            Restaurar Dados Iniciais
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-amber-900 uppercase tracking-wider mb-1">Chave Pix Oficial</label>
+          <input type="text" id="org-pix-input" onchange="updateSettings()" class="w-full text-xs bg-white border border-amber-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-amber-900 uppercase tracking-wider mb-1">WhatsApp Organizador (DDD+Num)</label>
+          <input type="text" id="org-whatsapp-input" onchange="updateSettings()" placeholder="5535999999999" class="w-full text-xs bg-white border border-amber-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-amber-900 uppercase tracking-wider mb-1">Custo Estimado / Pessoa (R$)</label>
+          <input type="number" id="org-cost-input" onchange="updateSettings()" class="w-full text-xs bg-white border border-amber-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-amber-900 uppercase tracking-wider mb-1">Sinal Mínimo p/ Contar Vaga (R$)</label>
+          <input type="number" id="org-min-deposit-input" onchange="updateSettings()" class="w-full text-xs bg-white border border-amber-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. HERO & PROGRESSO GERAL (META DE 40 PESSOAS) -->
+  <header class="bg-gradient-to-b from-petrol-950 via-petrol-900 to-petrol-800 text-white pt-8 pb-14 sm:pt-12 sm:pb-20 px-4 sm:px-6 relative overflow-hidden">
+    <!-- Decorative subtle shapes -->
+    <div class="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none"></div>
+    <div class="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full bg-sky-400/10 blur-3xl pointer-events-none"></div>
+
+    <div class="max-w-6xl mx-auto relative z-10">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+        <!-- Left Title & Intro -->
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-semibold mb-4">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Vaquinha Pública & Transparente • Roteiro Tríplice Fronteira
+          </div>
+          <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-tight mb-4">
+            Vaquinha da Viagem:<br/>
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 to-sky-300">Foz do Iguaçu 2027</span>
+          </h1>
+          <p class="text-sky-100/90 text-sm sm:text-base leading-relaxed mb-6">
+            Foz do Iguaçu (BR), Ciudad del Este (PY) e Puerto Iguazú (AR). Garantimos sua vaga com depósito inicial sem taxas. Assim que batermos <strong>40 inscrições confirmadas</strong>, fechamos a data oficial (previsão: <strong>13 a 16 de Maio de 2027</strong>).
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <a href="#participar" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-petrol-950 font-bold text-sm px-6 py-3.5 rounded-2xl shadow-lg shadow-emerald-950/30 transition">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+              Garantir Minha Vaga Agora
+            </a>
+            <a href="#orcamento" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/15 text-white border border-white/15 font-semibold text-sm px-5 py-3.5 rounded-2xl transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-sky-300"></i>
+              Ver Cotações Reais
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Progress Card (Gatilho de 40 Pessoas) -->
+        <div class="w-full lg:w-[440px] bg-white text-slate-900 rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-100 shrink-0">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-petrol-700 flex items-center gap-1.5">
+              <i data-lucide="users" class="w-4 h-4 text-emerald-600"></i>
+              Gatilho de Fechamento
+            </span>
+            <span id="trigger-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+              Faltam 17 vagas
+            </span>
+          </div>
+
+          <div class="flex items-baseline justify-between mt-3 mb-2">
+            <div>
+              <span id="confirmed-count" class="font-display font-extrabold text-4xl text-petrol-950">23</span>
+              <span class="text-slate-500 font-semibold text-lg">/ 40 pessoas</span>
+            </div>
+            <span id="progress-percent" class="font-display font-bold text-lg text-emerald-600">57.5%</span>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/80 mb-4">
+            <div id="main-progress-bar" class="h-full rounded-full bg-gradient-to-r from-petrol-600 via-teal-500 to-emerald-500 transition-all duration-700" style="width: 57.5%"></div>
+          </div>
+
+          <!-- Total Arrecadado & Info -->
+          <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">
+            <div class="bg-slate-50 rounded-2xl p-3">
+              <span class="text-[11px] font-medium text-slate-500 block">Total na Caixinha</span>
+              <span id="total-collected" class="font-display font-bold text-base sm:text-lg text-emerald-700">R$ 8.450,00</span>
+            </div>
+            <div class="bg-slate-50 rounded-2xl p-3">
+              <span class="text-[11px] font-medium text-slate-500 block">Estimativa / Pessoa</span>
+              <span id="per-person-estimate" class="font-display font-bold text-base sm:text-lg text-petrol-900">R$ 1.180,00</span>
+            </div>
+          </div>
+
+          <div class="mt-4 flex items-start gap-2 text-xs text-slate-600 bg-sky-50/80 p-3 rounded-2xl border border-sky-100">
+            <i data-lucide="calendar-check" class="w-4 h-4 text-petrol-700 shrink-0 mt-0.5"></i>
+            <p>
+              <strong>Meta 40/40:</strong> Ao atingir 40 pagamentos confirmados, convocamos o grupo para bater o martelo na data oficial e liberar os sinais.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 -mt-6 sm:-mt-8 relative z-20 space-y-10">
+
+    <!-- 2. TRANSPARÊNCIA NAS COTAÇÕES & REGRAS DE SEGURANÇA -->
+    <section id="orcamento" class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 block mb-1">100% Transparente • Sem Preço Fixo no Escuro</span>
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-petrol-950">Cotações Reais (Base 40 Pessoas)</h2>
+          <p class="text-sm text-slate-600 mt-1 max-w-2xl">
+            O valor final da viagem será calculado exatamente em cima dos orçamentos reais fechados para o grupo. Abaixo está a composição atual levantada para <strong>3 diárias (13 a 16/05/2027)</strong>:
+          </p>
+        </div>
+        <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-100 text-slate-700 text-xs font-semibold shrink-0">
+          <i data-lucide="info" class="w-4 h-4 text-petrol-700"></i>
+          Cotação atualizada • Sujeita a reajuste até o fechamento
+        </div>
+      </div>
+
+      <!-- Grid de Custos Cotados -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <!-- Item 1: Hotel -->
+        <div class="rounded-2xl border border-slate-200 p-5 hover:border-petrol-300 transition bg-slate-50/50 flex flex-col justify-between">
+          <div>
+            <div class="w-10 h-10 rounded-xl bg-petrol-100 text-petrol-800 flex items-center justify-center mb-3">
+              <i data-lucide="hotel" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-display font-bold text-base text-slate-900">Hospedagem (3 Diárias)</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              <strong>Foz Presidente Economic Hotel</strong> (Centro). Apartamentos duplos e triplos com café da manhã incluso e Wi-Fi.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-200/80 flex items-baseline justify-between">
+            <span class="text-xs text-slate-500">R$ 150/dia × 3</span>
+            <span class="font-display font-bold text-lg text-petrol-900">R$ 450,00</span>
+          </div>
+        </div>
+
+        <!-- Item 2: Transporte -->
+        <div class="rounded-2xl border border-slate-200 p-5 hover:border-petrol-300 transition bg-slate-50/50 flex flex-col justify-between">
+          <div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center mb-3">
+              <i data-lucide="bus" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-display font-bold text-base text-slate-900">Ônibus Executivo / Semi-leito</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Fretamento ida e volta + deslocamentos locais (Paraguai e Argentina). Rateio dividido por 40 passageiros pagantes.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-200/80 flex items-baseline justify-between">
+            <span class="text-xs text-slate-500">Rateio 40 pax</span>
+            <span class="font-display font-bold text-lg text-petrol-900">~ R$ 480,00</span>
+          </div>
+        </div>
+
+        <!-- Item 3: Guias e Taxas -->
+        <div class="rounded-2xl border border-slate-200 p-5 hover:border-petrol-300 transition bg-slate-50/50 flex flex-col justify-between">
+          <div>
+            <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center mb-3">
+              <i data-lucide="map-pin" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-display font-bold text-base text-slate-900">Guias Regionais & Aduana</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Acompanhamento de guia credenciado obrigatório para travessia e passeios em Ciudad del Este (PY) e Puerto Iguazú (AR).
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-200/80 flex items-baseline justify-between">
+            <span class="text-xs text-slate-500">Rateio 40 pax</span>
+            <span class="font-display font-bold text-lg text-petrol-900">~ R$ 85,00</span>
+          </div>
+        </div>
+
+        <!-- Item 4: Passeios Principais -->
+        <div class="rounded-2xl border border-slate-200 p-5 hover:border-petrol-300 transition bg-slate-50/50 flex flex-col justify-between">
+          <div>
+            <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center mb-3">
+              <i data-lucide="ticket" class="w-5 h-5"></i>
+            </div>
+            <h3 class="font-display font-bold text-base text-slate-900">Ingressos Principais</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Estimativa para <strong>Cataratas do Iguaçu</strong>, <strong>Usina de Itaipu</strong> e <strong>Marco das Três Fronteiras</strong> (valores sujeitos a meia-entrada).
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-200/80 flex items-baseline justify-between">
+            <span class="text-xs text-slate-500">Combo estimado</span>
+            <span class="font-display font-bold text-lg text-petrol-900">~ R$ 165,00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Por que essa regra existe? (2 Cards Explicativos) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-2xl bg-petrol-50 border border-petrol-200/70 p-5 flex gap-4">
+          <div class="w-11 h-11 rounded-2xl bg-petrol-800 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="scale" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 class="font-display font-bold text-petrol-950 text-sm sm:text-base">Por que precisamos fechar 40 pessoas?</h4>
+            <p class="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed">
+              Hoje temos 23 interessados apenas "na palavra". Como ônibus e guias têm custo fixo calculado para <strong>40 lugares</strong>, fechar com menos gente faria o valor das vagas vazias pesar diretamente no bolso de quem realmente for.
+            </p>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-emerald-50/80 border border-emerald-200/80 p-5 flex gap-4">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 class="font-display font-bold text-emerald-950 text-sm sm:text-base">Proteção contra multas de cancelamento</h4>
+            <p class="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed">
+              Hotéis (como o Foz Presidente), ônibus e guias exigem <strong>sinal de 20% a 30%</strong> para bloquear vagas e <strong>não devolvem 100%</strong> em caso de desistência (retêm encargos administrativos). Só enviamos o sinal aos fornecedores após atingir 40 confirmados!
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SIMULADOR DE PARCELAMENTO SEM JUROS (ESTILO CARNÊ / VAQUINHA) -->
+    <section id="simulador" class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
+      <div class="max-w-3xl mb-6">
+        <span class="text-xs font-bold uppercase tracking-wider text-petrol-700 block mb-1">Economize nas Taxas da Maquininha</span>
+        <h2 class="font-display font-bold text-2xl sm:text-3xl text-petrol-950">Simulador: Carnê Sem Juros + Cartão só no Restante</h2>
+        <p class="text-sm text-slate-600 mt-1">
+          Quer pagar parcelado sem perder dinheiro com juros agora? Divida o valor em até 12 meses e vá depositando na vaquinha via Pix (<strong>taxa zero</strong>). Quando batermos 40 pessoas, você passa no cartão <strong>apenas o saldo que faltar</strong>!
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <!-- Sliders / Controls -->
+        <div class="lg:col-span-7 space-y-5 bg-slate-50 p-5 sm:p-6 rounded-2xl border border-slate-200/70">
+          <!-- Parcela Mensal -->
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <label for="sim-monthly" class="text-sm font-semibold text-slate-800">Quanto você quer depositar por mês (Pix sem taxa)?</label>
+              <span id="sim-monthly-val" class="font-display font-bold text-lg text-emerald-700 bg-emerald-100/80 px-3 py-0.5 rounded-lg">R$ 100,00</span>
+            </div>
+            <input type="range" id="sim-monthly" min="50" max="400" step="10" value="100" oninput="updateSimulator()" class="w-full accent-emerald-600 h-2 bg-slate-200 rounded-lg cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+              <span>R$ 50/mês</span>
+              <span>Sugestão (12x): <strong id="sim-suggested-12x">R$ 98,33</strong></span>
+              <span>R$ 400/mês</span>
+            </div>
+          </div>
+
+          <!-- Meses acumulados até fechar 40 vagas -->
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <label for="sim-months" class="text-sm font-semibold text-slate-800">Meses depositando até fechar as 40 vagas:</label>
+              <span id="sim-months-val" class="font-display font-bold text-base text-petrol-900 bg-petrol-100 px-3 py-0.5 rounded-lg">6 meses</span>
+            </div>
+            <input type="range" id="sim-months" min="1" max="12" step="1" value="6" oninput="updateSimulator()" class="w-full accent-petrol-700 h-2 bg-slate-200 rounded-lg cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+              <span>1 mês</span>
+              <span>6 meses</span>
+              <span>12 meses (Quitação total sem juros!)</span>
+            </div>
+          </div>
+
+          <!-- Taxa estimada da maquininha para o restante -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div>
+              <label for="sim-card-installments" class="block text-xs font-semibold text-slate-700 mb-1">Parcelamento do restante no cartão:</label>
+              <select id="sim-card-installments" onchange="updateSimulator()" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3 py-2.5 font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-petrol-600">
+                <option value="1" data-rate="3.5">1x no Crédito (~3,5% taxa)</option>
+                <option value="3" data-rate="5.8">3x no Crédito (~5,8% taxa)</option>
+                <option value="6" data-rate="8.9" selected>6x no Crédito (~8,9% taxa)</option>
+                <option value="10" data-rate="12.5">10x no Crédito (~12,5% taxa)</option>
+                <option value="12" data-rate="14.2">12x no Crédito (~14,2% taxa)</option>
+              </select>
+            </div>
+            <div class="bg-white rounded-xl p-3 border border-slate-200 flex flex-col justify-center">
+              <span class="text-[11px] text-slate-500">Economia na taxa da maquininha:</span>
+              <span id="sim-savings" class="font-display font-bold text-base text-emerald-600">Você economiza R$ 53,40</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result Card -->
+        <div class="lg:col-span-5 bg-gradient-to-br from-petrol-950 to-petrol-900 text-white rounded-3xl p-6 shadow-lg">
+          <span class="text-xs font-semibold uppercase tracking-wider text-sky-300 block mb-3">Resumo da Sua Simulação</span>
+          
+          <div class="space-y-3 text-sm border-b border-white/15 pb-4">
+            <div class="flex justify-between">
+              <span class="text-sky-100/80">Valor Estimado da Viagem:</span>
+              <span id="sim-total-trip" class="font-semibold">R$ 1.180,00</span>
+            </div>
+            <div class="flex justify-between text-emerald-300">
+              <span>Acumulado na Vaquinha (Taxa R$ 0):</span>
+              <span id="sim-accumulated" class="font-bold">- R$ 600,00</span>
+            </div>
+            <div class="flex justify-between pt-1 border-t border-white/10">
+              <span class="text-sky-100">Saldo Restante ao Fechar 40 Vagas:</span>
+              <span id="sim-remaining" class="font-bold text-base">R$ 580,00</span>
+            </div>
+          </div>
+
+          <div class="pt-4">
+            <span class="text-xs text-sky-200 block mb-1">Pagamento final no cartão (com taxa só sobre o restante):</span>
+            <div class="flex items-baseline justify-between">
+              <span id="sim-final-card-installment" class="font-display font-extrabold text-2xl sm:text-3xl text-emerald-400">6x de R$ 105,27</span>
+              <span id="sim-final-card-total" class="text-xs text-sky-200">(Total cartão: R$ 631,62)</span>
+            </div>
+            <p id="sim-zero-msg" class="hidden mt-2 text-xs bg-emerald-500/20 text-emerald-200 p-2.5 rounded-xl border border-emerald-400/30">
+              Parabéns! Com esse ritmo você quita 100% antes mesmo de fechar o grupo e paga <strong>ZERO</strong> de taxa!
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. LISTA PÚBLICA DE PARTICIPANTES & REGISTRO DE DEPÓSITO -->
+    <section id="participar" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      
+      <!-- Left Column: Formulário de Participação / Registro de Depósito -->
+      <div class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 sm:p-7">
+        <div class="flex items-center gap-2.5 mb-2">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="user-plus" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="font-display font-bold text-xl text-petrol-950">Participar / Registrar Depósito</h2>
+            <p class="text-xs text-slate-500">Entre na lista ou adicione uma nova parcela paga</p>
+          </div>
+        </div>
+
+        <!-- Chave Pix Copy Box -->
+        <div class="my-5 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Chave Pix da Caixinha (Taxa Zero)</span>
+            <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">Caixinha Oficial</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="display-pix-key" readonly value="vaquinha.foz2027@email.com" class="w-full text-xs sm:text-sm font-mono font-semibold bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 focus:outline-none" />
+            <button type="button" onclick="copyPixKey()" class="shrink-0 inline-flex items-center gap-1.5 bg-petrol-800 hover:bg-petrol-700 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl transition cursor-pointer">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              Copiar
+            </button>
+          </div>
+        </div>
+
+        <!-- Form -->
+        <form id="deposit-form" onsubmit="handleDepositSubmit(event)" class="space-y-4">
+          <div>
+            <label for="part-name" class="block text-xs font-semibold text-slate-700 mb-1">Seu Nome Completo (ou selecione seu nome se já estiver na lista)</label>
+            <input type="text" id="part-name" list="existing-participants" required placeholder="Ex: Carlos Eduardo Silva" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <datalist id="existing-participants"></datalist>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="part-amount" class="block text-xs font-semibold text-slate-700 mb-1">Valor Depositado (R$)</label>
+              <input type="number" id="part-amount" required min="10" step="0.01" placeholder="100,00" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="part-plan" class="block text-xs font-semibold text-slate-700 mb-1">Modalidade Escolhida</label>
+              <select id="part-plan" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Parcelado (Carnê Pix)">Carnê Mensal (Pix sem taxa)</option>
+                <option value="Sinal + Restante Cartão">Sinal + Restante no Cartão</option>
+                <option value="À Vista (Quitação)">À Vista (100% Pago)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="part-note" class="block text-xs font-semibold text-slate-700 mb-1">Observação (Opcional)</label>
+            <input type="text" id="part-note" placeholder="Ex: Parcela 1/12 • Quarto casal" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div class="pt-1 space-y-2.5">
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm px-5 py-3.5 rounded-2xl shadow-sm transition cursor-pointer">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              Registrar na Lista Pública
+            </button>
+            <button type="button" onclick="sendWhatsAppReceipt()" class="w-full inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs px-4 py-3 rounded-2xl transition cursor-pointer">
+              <i data-lucide="message-circle" class="w-4 h-4 text-emerald-600"></i>
+              Enviar Comprovante no WhatsApp do Organizador
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Right Column: Lista Pública de Participantes -->
+      <div class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="font-display font-bold text-xl text-petrol-950">Lista Pública de Inscritos</h2>
+            <p class="text-xs text-slate-500">Acompanhe em tempo real quem já garantiu vaga e o progresso individual</p>
+          </div>
+
+          <!-- Search & Filter -->
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1 sm:w-48">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="search-participant" oninput="renderParticipants()" placeholder="Buscar nome..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 focus:outline-none focus:ring-2 focus:ring-petrol-600" />
+            </div>
+            <select id="filter-status" onchange="renderParticipants()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-700 font-medium focus:outline-none">
+              <option value="all">Todos</option>
+              <option value="confirmed">Confirmados</option>
+              <option value="pending">Pendentes</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Responsive Table Wrapper -->
+        <div class="overflow-x-auto -mx-6 sm:mx-0">
+          <div class="inline-block min-w-full align-middle px-6 sm:px-0">
+            <table class="min-w-full divide-y divide-slate-200">
+              <thead>
+                <tr class="text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/80">
+                  <th class="py-3 px-3 rounded-l-xl">#</th>
+                  <th class="py-3 px-3">Participante</th>
+                  <th class="py-3 px-3">Status</th>
+                  <th class="py-3 px-3">Depositado / Progresso</th>
+                  <th class="py-3 px-3 text-right rounded-r-xl">Restante</th>
+                </tr>
+              </thead>
+              <tbody id="participants-tbody" class="divide-y divide-slate-100 text-sm">
+                <!-- Rows rendered dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="empty-list-msg" class="hidden text-center py-10 text-slate-500 text-sm">
+          Nenhum participante encontrado com esse filtro.
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="max-w-6xl mx-auto px-4 sm:px-6 mt-12 pt-6 border-t border-slate-200 text-center sm:flex sm:items-center sm:justify-between text-xs text-slate-500">
+    <p><strong>Vaquinha da Viagem • Foz do Iguaçu 2027</strong> — Transparência total para o grupo.</p>
+    <p class="mt-2 sm:mt-0">Organização: Felipe Vidal • Roteiro Brasil, Paraguai & Argentina</p>
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    // Default configuration & initial 23 participants state
+    const DEFAULT_SETTINGS = {
+      pixKey: 'vaquinha.foz2027@email.com',
+      whatsapp: '5535999999999',
+      estimatedCost: 1180,
+      minDepositToConfirm: 100,
+      targetParticipants: 40
+    };
+
+    const INITIAL_PARTICIPANTS = [
+      { id: 1, name: 'Felipe Vidal (Organizador)', paid: 500, plan: 'Parcelado (Carnê Pix)', note: 'Parcela 5/12', verified: true },
+      { id: 2, name: 'Mariana Souza', paid: 400, plan: 'Parcelado (Carnê Pix)', note: 'Parcela 4/12', verified: true },
+      { id: 3, name: 'Lucas Mendes', paid: 1180, plan: 'À Vista (Quitação)', note: '100% quitado', verified: true },
+      { id: 4, name: 'Camila Oliveira', paid: 300, plan: 'Parcelado (Carnê Pix)', note: 'Parcela 3/12', verified: true },
+      { id: 5, name: 'Rafael Costa', paid: 300, plan: 'Parcelado (Carnê Pix)', note: 'Parcela 3/12', verified: true },
+      { id: 6, name: 'Juliana Almeida', paid: 450, plan: 'Sinal + Restante Cartão', note: 'Sinal garantido', verified: true },
+      { id: 7, name: 'Bruno Ferreira', paid: 250, plan: 'Parcelado (Carnê Pix)', note: 'Entrada + Parcela', verified: true },
+      { id: 8, name: 'Fernanda Lima', paid: 600, plan: 'Parcelado (Carnê Pix)', note: '6/12 pagos', verified: true },
+      { id: 9, name: 'Thiago Martins', paid: 200, plan: 'Parcelado (Carnê Pix)', note: 'Parcela 2/12', verified: true },
+      { id: 10, name: 'Beatriz Rocha', paid: 350, plan: 'Sinal + Restante Cartão', note: 'Sinal garantido', verified: true },
+      { id: 11, name: 'Gabriel Santos', paid: 300, plan: 'Parcelado (Carnê Pix)', note: 'Parcela 3/12', verified: true },
+      { id: 12, name: 'Larissa Ribeiro', paid: 400, plan: 'Parcelado (Carnê Pix)', note: 'Parcela 4/12', verified: true },
+      { id: 13, name: 'Rodrigo Carvalho', paid: 250, plan: 'Sinal + Restante Cartão', note: 'Vaga garantida', verified: true },
+      { id: 14, name: 'Amanda Pereira', paid: 300, plan: 'Parcelado (Carnê Pix)', note: 'Parcela 3/12', verified: true },
+      { id: 15, name: 'Diego Nascimento', paid: 200, plan: 'Parcelado (Carnê Pix)', note: 'Parcela 2/12', verified: true },
+      { id: 16, name: 'Patrícia Gomes', paid: 500, plan: 'Parcelado (Carnê Pix)', note: 'Parcela 5/12', verified: true },
+      { id: 17, name: 'Vinícius Araujo', paid: 200, plan: 'Parcelado (Carnê Pix)', note: 'Parcela 2/12', verified: true },
+      { id: 18, name: 'Letícia Barbosa', paid: 350, plan: 'Sinal + Restante Cartão', note: 'Sinal garantido', verified: true },
+      { id: 19, name: 'Matheus Cardoso', paid: 200, plan: 'Parcelado (Carnê Pix)', note: 'Parcela 2/12', verified: true },
+      { id: 20, name: 'Renata Dias', paid: 400, plan: 'Parcelado (Carnê Pix)', note: 'Parcela 4/12', verified: true },
+      { id: 21, name: 'Gustavo Teixeira', paid: 250, plan: 'Sinal + Restante Cartão', note: 'Sinal garantido', verified: true },
+      { id: 22, name: 'Carolina Moreira', paid: 350, plan: 'Parcelado (Carnê Pix)', note: 'Parcela 3/12', verified: true },
+      { id: 23, name: 'André Luiz Castro', paid: 220, plan: 'Parcelado (Carnê Pix)', note: 'Parcela 2/12', verified: true }
+    ];
+
+    let settings = JSON.parse(localStorage.getItem('foz2027_settings')) || { ...DEFAULT_SETTINGS };
+    let participants = JSON.parse(localStorage.getItem('foz2027_participants')) || [...INITIAL_PARTICIPANTS];
+    let isOrganizerMode = false;
+
+    // Currency formatter
+    function formatBRL(value) {
+      return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    // Custom Toast Notification (No alert/confirm)
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'success' ? 'bg-petrol-950 text-white border-emerald-500' : 'bg-amber-900 text-white border-amber-400';
+      toast.className = `${bgClass} border-l-4 px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.innerHTML = `
+        <span>${message}</span>
+        <button onclick="this.parentElement.remove()" class="text-white/70 hover:text-white font-bold px-1">✕</button>
+      `;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4500);
+    }
+
+    // Save state to localStorage
+    function saveState() {
+      localStorage.setItem('foz2027_settings', JSON.stringify(settings));
+      localStorage.setItem('foz2027_participants', JSON.stringify(participants));
+      renderAll();
+    }
+
+    // Toggle Organizer Mode
+    function toggleOrganizerMode() {
+      isOrganizerMode = !isOrganizerMode;
+      const panel = document.getElementById('organizer-panel');
+      const label = document.getElementById('org-label');
+      const btn = document.getElementById('toggle-organizer-btn');
+
+      if (isOrganizerMode) {
+        panel.classList.remove('hidden');
+        label.textContent = 'Modo Organizador: ON';
+        btn.classList.add('border-amber-400', 'bg-amber-500/20', 'text-amber-200');
+        showToast('Modo Organizador ativado. Você pode editar valores, aprovar depósitos ou remover itens.');
+      } else {
+        panel.classList.add('hidden');
+        label.textContent = 'Modo Organizador: OFF';
+        btn.classList.remove('border-amber-400', 'bg-amber-500/20', 'text-amber-200');
+      }
+      renderParticipants();
+    }
+
+    // Update Settings from Organizer Panel
+    function updateSettings() {
+      settings.pixKey = document.getElementById('org-pix-input').value.trim() || DEFAULT_SETTINGS.pixKey;
+      settings.whatsapp = document.getElementById('org-whatsapp-input').value.replace(/\D/g, '') || DEFAULT_SETTINGS.whatsapp;
+      settings.estimatedCost = Math.max(100, Number(document.getElementById('org-cost-input').value) || DEFAULT_SETTINGS.estimatedCost);
+      settings.minDepositToConfirm = Math.max(10, Number(document.getElementById('org-min-deposit-input').value) || DEFAULT_SETTINGS.minDepositToConfirm);
+      saveState();
+      showToast('Configurações atualizadas com sucesso!');
+    }
+
+    function resetDemoData() {
+      settings = { ...DEFAULT_SETTINGS };
+      participants = [...INITIAL_PARTICIPANTS];
+      saveState();
+      showToast('Dados originais restaurados!');
+    }
+
+    // Copy Pix Key using execCommand fallback
+    function copyPixKey() {
+      const input = document.getElementById('display-pix-key');
+      input.select();
+      input.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Chave Pix copiada! Cole no aplicativo do seu banco.');
+      } catch (err) {
+        showToast('Selecione e copie a chave Pix manualmente.', 'warning');
+      }
+    }
+
+    // Send WhatsApp receipt
+    function sendWhatsAppReceipt() {
+      const name = document.getElementById('part-name').value.trim() || 'Participante';
+      const amount = document.getElementById('part-amount').value || '100';
+      const plan = document.getElementById('part-plan').value;
+      const text = encodeURIComponent(
+        `Olá! Acabei de registrar meu depósito na *Vaquinha da Viagem - Foz do Iguaçu 2027*:\n\n` +
+        `👤 *Nome:* ${name}\n` +
+        `💰 *Valor:* R$ ${amount}\n` +
+        `📋 *Modalidade:* ${plan}\n\n` +
+        `Segue o comprovante do Pix abaixo:`
+      );
+      window.open(`https://wa.me/${settings.whatsapp}?text=${text}`, '_blank');
+    }
+
+    // Handle Deposit Form Submission
+    function handleDepositSubmit(event) {
+      event.preventDefault();
+      const nameInput = document.getElementById('part-name');
+      const amountInput = document.getElementById('part-amount');
+      const planInput = document.getElementById('part-plan');
+      const noteInput = document.getElementById('part-note');
+
+      const name = nameInput.value.trim();
+      const amount = parseFloat(amountInput.value);
+      const plan = planInput.value;
+      const note = noteInput.value.trim();
+
+      if (!name || isNaN(amount) || amount <= 0) return;
+
+      // Check if participant already exists (case-insensitive)
+      const existingIndex = participants.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+
+      if (existingIndex !== -1) {
+        participants[existingIndex].paid += amount;
+        participants[existingIndex].plan = plan;
+        if (note) participants[existingIndex].note = note;
+        // If not in organizer mode, mark as pending verification if it was already verified, or keep verified if org mode
+        if (isOrganizerMode) participants[existingIndex].verified = true;
+        showToast(`Depósito de ${formatBRL(amount)} somado ao saldo de ${participants[existingIndex].name}!`);
+      } else {
+        const newId = participants.length ? Math.max(...participants.map(p => p.id)) + 1 : 1;
+        participants.push({
+          id: newId,
+          name,
+          paid: amount,
+          plan,
+          note: note || 'Depósito inicial',
+          verified: isOrganizerMode ? true : false
+        });
+        showToast(isOrganizerMode
+          ? `${name} adicionado e confirmado na lista!`
+          : `Registro enviado para ${name}! Aguardando conferência do comprovante pelo organizador.`
+        );
+      }
+
+      nameInput.value = '';
+      amountInput.value = '';
+      noteInput.value = '';
+      saveState();
+    }
+
+    // Organizer Actions on Participants
+    function toggleVerifyParticipant(id) {
+      const idx = participants.findIndex(p => p.id === id);
+      if (idx !== -1) {
+        participants[idx].verified = !participants[idx].verified;
+        saveState();
+        showToast(participants[idx].verified ? 'Pagamento aprovado!' : 'Marcado como pendente.');
+      }
+    }
+
+    function addQuickInstallment(id, amount) {
+      const idx = participants.findIndex(p => p.id === id);
+      if (idx !== -1) {
+        participants[idx].paid += amount;
+        participants[idx].verified = true;
+        saveState();
+        showToast(`+ ${formatBRL(amount)} adicionado para ${participants[idx].name}`);
+      }
+    }
+
+    function deleteParticipant(id) {
+      participants = participants.filter(p => p.id !== id);
+      saveState();
+      showToast('Participante removido da lista.', 'warning');
+    }
+
+    // Update Simulator
+    function updateSimulator() {
+      const totalCost = settings.estimatedCost;
+      const monthly = Number(document.getElementById('sim-monthly').value);
+      const months = Number(document.getElementById('sim-months').value);
+      const selectEl = document.getElementById('sim-card-installments');
+      const cardInstallments = Number(selectEl.value);
+      const cardRate = Number(selectEl.options[selectEl.selectedIndex].dataset.rate) / 100;
+
+      document.getElementById('sim-monthly-val').textContent = formatBRL(monthly);
+      document.getElementById('sim-months-val').textContent = `${months} ${months === 1 ? 'mês' : 'meses'}`;
+      document.getElementById('sim-suggested-12x').textContent = formatBRL(totalCost / 12);
+      document.getElementById('sim-total-trip').textContent = formatBRL(totalCost);
+
+      const accumulated = Math.min(totalCost, monthly * months);
+      const remaining = Math.max(0, totalCost - accumulated);
+
+      // Compare full card fee vs fee only on remaining
+      const fullCardFee = totalCost * cardRate;
+      const remainingCardFee = remaining * cardRate;
+      const savings = fullCardFee - remainingCardFee;
+
+      const finalCardTotal = remaining + remainingCardFee;
+      const finalCardInstallment = finalCardTotal / cardInstallments;
+
+      document.getElementById('sim-accumulated').textContent = `- ${formatBRL(accumulated)}`;
+      document.getElementById('sim-remaining').textContent = formatBRL(remaining);
+      document.getElementById('sim-savings').textContent = `Você economiza ${formatBRL(savings)}`;
+
+      const zeroMsg = document.getElementById('sim-zero-msg');
+      if (remaining === 0) {
+        document.getElementById('sim-final-card-installment').textContent = 'R$ 0,00 (Quitado!)';
+        document.getElementById('sim-final-card-total').textContent = '(Sem precisar usar cartão)';
+        zeroMsg.classList.remove('hidden');
+      } else {
+        document.getElementById('sim-final-card-installment').textContent = `${cardInstallments}x de ${formatBRL(finalCardInstallment)}`;
+        document.getElementById('sim-final-card-total').textContent = `(Total cartão: ${formatBRL(finalCardTotal)})`;
+        zeroMsg.classList.add('hidden');
+      }
+    }
+
+    // Render Header Stats & Progress
+    function renderHeaderStats() {
+      const confirmedPeople = participants.filter(p => p.verified && p.paid >= settings.minDepositToConfirm).length;
+      const totalCollected = participants.reduce((acc, p) => acc + p.paid, 0);
+      const target = settings.targetParticipants;
+      const pct = Math.min(100, (confirmedPeople / target) * 100);
+      const missing = Math.max(0, target - confirmedPeople);
+
+      document.getElementById('confirmed-count').textContent = confirmedPeople;
+      document.getElementById('progress-percent').textContent = `${pct.toFixed(1).replace('.0', '')}%`;
+      document.getElementById('main-progress-bar').style.width = `${pct}%`;
+      document.getElementById('total-collected').textContent = formatBRL(totalCollected);
+      document.getElementById('per-person-estimate').textContent = formatBRL(settings.estimatedCost);
+
+      const badge = document.getElementById('trigger-badge');
+      if (missing === 0) {
+        badge.textContent = 'META ATINGIDA! 🎉';
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+      } else {
+        badge.textContent = `Faltam ${missing} ${missing === 1 ? 'vaga' : 'vagas'}`;
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+      }
+
+      // Sync inputs
+      document.getElementById('display-pix-key').value = settings.pixKey;
+      document.getElementById('org-pix-input').value = settings.pixKey;
+      document.getElementById('org-whatsapp-input').value = settings.whatsapp;
+      document.getElementById('org-cost-input').value = settings.estimatedCost;
+      document.getElementById('org-min-deposit-input').value = settings.minDepositToConfirm;
+
+      // Update datalist for quick name autocomplete
+      const datalist = document.getElementById('existing-participants');
+      datalist.innerHTML = participants.map(p => `<option value="${p.name}">`).join('');
+    }
+
+    // Render Participants Table
+    function renderParticipants() {
+      const tbody = document.getElementById('participants-tbody');
+      const emptyMsg = document.getElementById('empty-list-msg');
+      const query = document.getElementById('search-participant').value.toLowerCase().trim();
+      const filter = document.getElementById('filter-status').value;
+
+      const filtered = participants.filter(p => {
+        const matchesQuery = p.name.toLowerCase().includes(query) || (p.note && p.note.toLowerCase().includes(query));
+        const isConfirmed = p.verified && p.paid >= settings.minDepositToConfirm;
+        if (filter === 'confirmed') return matchesQuery && isConfirmed;
+        if (filter === 'pending') return matchesQuery && !isConfirmed;
+        return matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyMsg.classList.remove('hidden');
+        return;
+      }
+
+      emptyMsg.classList.add('hidden');
+      tbody.innerHTML = filtered.map((p, index) => {
+        const remaining = Math.max(0, settings.estimatedCost - p.paid);
+        const pct = Math.min(100, (p.paid / settings.estimatedCost) * 100);
+        const isFullyPaid = remaining === 0;
+        const isConfirmed = p.verified && p.paid >= settings.minDepositToConfirm;
+
+        let statusBadge = '';
+        if (!p.verified) {
+          statusBadge = `<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">⏳ Conferindo Pix</span>`;
+        } else if (isFullyPaid) {
+          statusBadge = `<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">✅ 100% Quitado</span>`;
+        } else if (isConfirmed) {
+          statusBadge = `<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">✓ Vaga Garantida</span>`;
+        } else {
+          statusBadge = `<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">Sinal Parcial</span>`;
+        }
+
+        const organizerControls = isOrganizerMode ? `
+          <div class="flex flex-wrap items-center gap-1.5 mt-2 pt-2 border-t border-amber-200/70">
+            <button onclick="toggleVerifyParticipant(${p.id})" class="text-[11px] font-semibold px-2 py-1 rounded-lg ${p.verified ? 'bg-amber-100 text-amber-900' : 'bg-emerald-600 text-white'} hover:opacity-90">
+              ${p.verified ? 'Marcar Pendente' : 'Aprovar Pix'}
+            </button>
+            <button onclick="addQuickInstallment(${p.id}, 100)" class="text-[11px] font-semibold px-2 py-1 rounded-lg bg-sky-100 text-sky-900 hover:bg-sky-200">
+              +R$ 100
+            </button>
+            <button onclick="deleteParticipant(${p.id})" class="text-[11px] font-semibold px-2 py-1 rounded-lg bg-rose-100 text-rose-800 hover:bg-rose-200">
+              Remover
+            </button>
+          </div>
+        ` : '';
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition">
+            <td class="py-3.5 px-3 text-xs font-bold text-slate-400 align-top">${String(index + 1).padStart(2, '0')}</td>
+            <td class="py-3.5 px-3 align-top">
+              <div class="font-semibold text-slate-900 text-xs sm:text-sm">${p.name}</div>
+              <div class="text-[11px] text-slate-500">${p.plan}${p.note ? ` • ${p.note}` : ''}</div>
+              ${organizerControls}
+            </td>
+            <td class="py-3.5 px-3 align-top whitespace-nowrap">${statusBadge}</td>
+            <td class="py-3.5 px-3 align-top min-w-[140px]">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-bold text-emerald-700">${formatBRL(p.paid)}</span>
+                <span class="text-[11px] font-semibold text-slate-500">${Math.round(pct)}%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full ${isFullyPaid ? 'bg-emerald-500' : 'bg-petrol-600'}" style="width: ${pct}%"></div>
+              </div>
+            </td>
+            <td class="py-3.5 px-3 text-right align-top whitespace-nowrap">
+              <span class="text-xs font-semibold ${isFullyPaid ? 'text-emerald-600' : 'text-slate-700'}">
+                ${isFullyPaid ? 'R$ 0,00' : formatBRL(remaining)}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderHeaderStats();
+      renderParticipants();
+      updateSimulator();
+    }
+
+    // Initialize icons and render on load
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
