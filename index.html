@@ -66,11 +66,12 @@
   <!-- Toast / Notification Banner -->
   <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Top Navigation & Organizer Mode Toggle -->
+  <!-- Top Navigation -->
   <nav class="sticky top-0 z-40 bg-petrol-950/95 backdrop-blur-md text-white border-b border-petrol-800/60 shadow-sm">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-inner shrink-0">
+      <!-- Gatilho secreto: 3 cliques na bússola -->
+      <div onclick="handleSecretCompassClick()" title="Vaquinha Foz 2027" class="flex items-center gap-2.5 cursor-pointer select-none">
+        <div id="secret-compass-btn" class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-inner shrink-0">
           <i data-lucide="compass" class="w-5 h-5 text-white"></i>
         </div>
         <div>
@@ -82,22 +83,37 @@
       <div class="flex items-center gap-2 sm:gap-3">
         <div id="sync-status-pill" class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1.5 rounded-full bg-petrol-900 border border-petrol-700/80 text-sky-200">
           <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="sync-text">Modo Local (Planilha não vinculada)</span>
+          <span id="sync-text">Modo Local</span>
         </div>
         <button id="refresh-sync-btn" onclick="fetchFromGoogleSheets(true)" title="Atualizar dados da planilha agora" class="hidden inline-flex items-center justify-center p-2 rounded-xl border border-petrol-700 bg-petrol-900/80 hover:bg-petrol-800 text-sky-200 transition cursor-pointer">
           <i data-lucide="refresh-cw" id="refresh-icon" class="w-4 h-4"></i>
         </button>
-        <a href="#participar" class="hidden sm:inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-petrol-950 font-semibold text-xs px-3.5 py-2 rounded-xl transition shadow-sm">
+        <a href="#participar" class="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-petrol-950 font-semibold text-xs px-3.5 py-2 rounded-xl transition shadow-sm">
           <i data-lucide="plus-circle" class="w-4 h-4"></i>
           Garantir Vaga
         </a>
-        <button id="toggle-organizer-btn" onclick="toggleOrganizerMode()" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl border border-petrol-700 bg-petrol-900/80 hover:bg-petrol-800 text-sky-100 transition cursor-pointer">
-          <i data-lucide="shield-check" id="org-icon" class="w-4 h-4 text-sky-400"></i>
-          <span id="org-label">Modo Organizador: OFF</span>
-        </button>
       </div>
     </div>
   </nav>
+
+  <!-- Modal de Senha do Organizador -->
+  <div id="password-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="handlePasswordSubmit(event)" class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="font-display font-bold text-base text-petrol-950">Acesso Restrito</h3>
+        <button type="button" onclick="closePasswordModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="mt-4">
+        <label for="organizer-pass-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Digite a senha</label>
+        <input type="password" id="organizer-pass-input" inputmode="numeric" autocomplete="off" required placeholder="••••" class="w-full text-center tracking-widest text-base font-bold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+      <button type="submit" class="mt-4 w-full bg-petrol-900 hover:bg-petrol-800 text-white font-semibold text-xs py-3 rounded-xl transition cursor-pointer">
+        Entrar
+      </button>
+    </form>
+  </div>
 
   <!-- Organizer Settings Drawer -->
   <section id="organizer-panel" class="hidden bg-amber-50 border-b border-amber-200 transition-all">
@@ -109,12 +125,15 @@
           </span>
           <div>
             <h2 class="font-display font-bold text-amber-950 text-sm sm:text-base">Painel de Controle & Integração Google Sheets</h2>
-            <p class="text-xs text-amber-800">URL do Web App do Google Apps Script configurada para sincronizar a vaquinha em tempo real.</p>
+            <p class="text-xs text-amber-800">Gerencie os parâmetros da vaquinha e sincronize com a planilha.</p>
           </div>
         </div>
         <div class="flex flex-wrap gap-2">
           <button onclick="resetDemoData()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 transition cursor-pointer">
             Zerar Dados Locais
+          </button>
+          <button onclick="lockOrganizerMode()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-900 text-white hover:bg-amber-800 transition cursor-pointer">
+            Bloquear
           </button>
         </div>
       </div>
@@ -123,7 +142,7 @@
       <div class="mt-3 p-3 rounded-2xl bg-white border border-amber-300/90">
         <label class="block text-[11px] font-bold text-amber-950 uppercase tracking-wider mb-1">URL do Web App (Google Apps Script - doGet / doPost)</label>
         <div class="flex flex-col sm:flex-row gap-2">
-          <input type="url" id="org-script-url-input" placeholder="https://script.google.com/macros/s/AKfycbxRs4LDCe-OSANh39eScWrf6vjvXCmgfXl1j2Wjcq0ktHXLdqkDhjPZEwBrS8arqVkrpA/exec" class="flex-1 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input type="url" id="org-script-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           <button onclick="saveScriptUrl()" class="inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-4 py-2 rounded-xl transition cursor-pointer shrink-0">
             <i data-lucide="link" class="w-3.5 h-3.5"></i>
             Conectar & Sincronizar
@@ -138,7 +157,7 @@
         </div>
         <div>
           <label class="block text-[11px] font-semibold text-amber-900 uppercase tracking-wider mb-1">WhatsApp Organizador</label>
-          <input type="text" id="org-whatsapp-input" onchange="updateSettings()" placeholder="5535998707773" class="w-full text-xs bg-white border border-amber-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <input type="text" id="org-whatsapp-input" onchange="updateSettings()" placeholder="5535999999999" class="w-full text-xs bg-white border border-amber-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
         <div>
           <label class="block text-[11px] font-semibold text-amber-900 uppercase tracking-wider mb-1">Meta de Vagas</label>
@@ -254,7 +273,7 @@
         </div>
       </div>
 
-      <!-- Detalhamento dos Itens (Soma = R$ 60.920,00 = 40 x R$ 1.523,00) -->
+      <!-- Detalhamento dos Itens -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-8">
         <div class="rounded-2xl border border-slate-200 p-4 bg-slate-50/60">
           <div class="text-[11px] font-bold text-petrol-700 uppercase">Item 1 • 40 pax</div>
@@ -485,7 +504,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label for="part-whatsapp" class="block text-xs font-semibold text-slate-700 mb-1">Seu WhatsApp (com DDD)</label>
-              <input type="tel" id="part-whatsapp" required placeholder="(35) 99870-7773" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input type="tel" id="part-whatsapp" required placeholder="(35) 99999-9999" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
             <div>
               <label for="part-amount" class="block text-xs font-semibold text-slate-700 mb-1">Valor Depositado (R$)</label>
@@ -583,24 +602,92 @@
   <!-- Application Logic -->
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxRs4LDCe-OSANh39eScWrf6vjvXCmgfXl1j2Wjcq0ktHXLdqkDhjPZEwBrS8arqVkrpA/exec";
+    const ORGANIZER_PASS = "2307";
 
-    // Valor oficial por pessoa: R$ 1.523,00 (40 vagas = R$ 60.920,00)
     const DEFAULT_SETTINGS = {
       pixKey: 'vaquinha.foz2027@email.com',
-      whatsapp: '5535998707773',
+      whatsapp: '5535999999999',
       estimatedCost: 1523,
       minDepositToConfirm: 100,
       targetParticipants: 40
     };
 
     let scriptUrl = (localStorage.getItem('foz2027_script_url') || APPS_SCRIPT_URL).trim();
-    let settings = JSON.parse(localStorage.getItem('foz2027_settings_v4')) || { ...DEFAULT_SETTINGS };
-    let participants = JSON.parse(localStorage.getItem('foz2027_participants_v4')) || [];
+    let settings = JSON.parse(localStorage.getItem('foz2027_settings_v5')) || { ...DEFAULT_SETTINGS };
+    let participants = JSON.parse(localStorage.getItem('foz2027_participants_v5')) || [];
     let isOrganizerMode = false;
     let pollingInterval = null;
+    let compassClickCount = 0;
+    let compassClickTimer = null;
+
+    function handleSecretCompassClick() {
+      compassClickCount++;
+      clearTimeout(compassClickTimer);
+      compassClickTimer = setTimeout(() => {
+        compassClickCount = 0;
+      }, 900);
+
+      if (compassClickCount >= 3) {
+        compassClickCount = 0;
+        clearTimeout(compassClickTimer);
+        if (isOrganizerMode) {
+          lockOrganizerMode();
+        } else {
+          openPasswordModal();
+        }
+      }
+    }
+
+    function openPasswordModal() {
+      const modal = document.getElementById('password-modal');
+      const input = document.getElementById('organizer-pass-input');
+      input.value = '';
+      modal.classList.remove('hidden');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closePasswordModal() {
+      document.getElementById('password-modal').classList.add('hidden');
+      document.getElementById('organizer-pass-input').value = '';
+    }
+
+    function handlePasswordSubmit(event) {
+      event.preventDefault();
+      const typed = document.getElementById('organizer-pass-input').value.trim();
+      if (typed === ORGANIZER_PASS) {
+        closePasswordModal();
+        isOrganizerMode = true;
+        document.getElementById('organizer-panel').classList.remove('hidden');
+        document.getElementById('org-script-url-input').value = scriptUrl || APPS_SCRIPT_URL;
+        renderParticipants();
+        showToast('Modo Organizador liberado.');
+      } else {
+        showToast('Senha incorreta.', 'warning');
+        document.getElementById('organizer-pass-input').value = '';
+      }
+    }
+
+    function lockOrganizerMode() {
+      isOrganizerMode = false;
+      document.getElementById('organizer-panel').classList.add('hidden');
+      renderParticipants();
+      showToast('Modo Organizador bloqueado.');
+    }
 
     function formatBRL(value) {
       return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function cleanDateDisplay(val) {
+      if (!val) return '';
+      const str = String(val).trim();
+      const match = str.match(/^(\d{2}\/\d{2}\/\d{4})/);
+      if (match) return match[1];
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        return d.toLocaleDateString('pt-BR');
+      }
+      return str;
     }
 
     function showToast(message, type = 'success') {
@@ -623,8 +710,8 @@
     }
 
     function saveLocalState() {
-      localStorage.setItem('foz2027_settings_v4', JSON.stringify(settings));
-      localStorage.setItem('foz2027_participants_v4', JSON.stringify(participants));
+      localStorage.setItem('foz2027_settings_v5', JSON.stringify(settings));
+      localStorage.setItem('foz2027_participants_v5', JSON.stringify(participants));
       renderAll();
     }
 
@@ -648,12 +735,12 @@
         refreshBtn.classList.remove('hidden');
       } else if (status === 'error') {
         dot.className = 'w-2 h-2 rounded-full bg-rose-400';
-        text.textContent = message || 'Erro ao ler planilha (verifique URL)';
+        text.textContent = message || 'Erro ao ler planilha';
         refreshBtn.classList.remove('hidden');
         liveBadge.classList.add('hidden');
       } else {
         dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        text.textContent = 'Modo Local (Planilha não vinculada)';
+        text.textContent = 'Modo Local';
         refreshBtn.classList.add('hidden');
         liveBadge.classList.add('hidden');
       }
@@ -681,7 +768,7 @@
         try {
           data = JSON.parse(rawText);
         } catch (_) {
-          throw new Error('Resposta não é JSON (verifique acesso "Qualquer pessoa" e doGet)');
+          throw new Error('Resposta não é JSON (verifique implantação e permissão "Qualquer pessoa")');
         }
 
         if (data && data.status === 'ok') {
@@ -694,16 +781,21 @@
           }
 
           if (Array.isArray(data.participantes)) {
-            participants = data.participantes.map((row, idx) => ({
-              id: row.id || idx + 1,
-              name: String(row.nome || '').trim(),
-              whatsapp: String(row.whatsapp || ''),
-              paid: Number(row.valor) || 0,
-              plan: row.modalidade || 'Parcelado (Carnê 12x Pix)',
-              note: row.observacao || '',
-              date: row.data || '',
-              verified: String(row.status || '').toLowerCase() === 'confirmado'
-            })).filter(p => p.name !== '');
+            participants = data.participantes.map((row, idx) => {
+              const rawNome = String(row.nome ?? row.name ?? '').trim();
+              const rawPaid = row.valor ?? row.paidAmount ?? 0;
+              const rawStatus = String(row.status ?? '').toLowerCase().trim();
+              return {
+                id: row.id || idx + 1,
+                name: rawNome,
+                whatsapp: String(row.whatsapp || ''),
+                paid: Number(String(rawPaid).replace(',', '.')) || 0,
+                plan: row.modalidade || 'Parcelado (Carnê 12x Pix)',
+                note: row.observacao || '',
+                date: cleanDateDisplay(row.data || row.lastUpdate || ''),
+                verified: rawStatus === 'confirmado'
+              };
+            }).filter(p => p.name !== '');
           }
 
           saveLocalState();
@@ -717,7 +809,7 @@
         console.error('Erro na sincronização:', err);
         updateSyncStatusUI('error', 'Falha ao conectar na planilha');
         if (manualTrigger) {
-          showToast(`Falha ao configurar: ${err.message}`, 'warning');
+          showToast(`Falha ao sincronizar: ${err.message}`, 'warning');
         }
       } finally {
         if (refreshIcon) refreshIcon.classList.remove('animate-spin');
@@ -735,7 +827,7 @@
           },
           body: JSON.stringify(payload)
         });
-        setTimeout(() => fetchFromGoogleSheets(false), 1500);
+        setTimeout(() => fetchFromGoogleSheets(false), 1800);
         return true;
       } catch (err) {
         console.error('Erro ao enviar POST para planilha:', err);
@@ -775,26 +867,6 @@
       }
     }
 
-    function toggleOrganizerMode() {
-      isOrganizerMode = !isOrganizerMode;
-      const panel = document.getElementById('organizer-panel');
-      const label = document.getElementById('org-label');
-      const btn = document.getElementById('toggle-organizer-btn');
-
-      if (isOrganizerMode) {
-        panel.classList.remove('hidden');
-        document.getElementById('org-script-url-input').value = scriptUrl || APPS_SCRIPT_URL;
-        label.textContent = 'Modo Organizador: ON';
-        btn.classList.add('border-amber-400', 'bg-amber-500/20', 'text-amber-200');
-        showToast('Modo Organizador ativado.');
-      } else {
-        panel.classList.add('hidden');
-        label.textContent = 'Modo Organizador: OFF';
-        btn.classList.remove('border-amber-400', 'bg-amber-500/20', 'text-amber-200');
-      }
-      renderParticipants();
-    }
-
     async function updateSettings() {
       settings.pixKey = document.getElementById('org-pix-input').value.trim() || DEFAULT_SETTINGS.pixKey;
       settings.whatsapp = document.getElementById('org-whatsapp-input').value.replace(/\D/g, '') || DEFAULT_SETTINGS.whatsapp;
@@ -820,14 +892,14 @@
 
     function resetDemoData() {
       localStorage.removeItem('foz2027_script_url');
-      localStorage.removeItem('foz2027_settings_v4');
-      localStorage.removeItem('foz2027_participants_v4');
+      localStorage.removeItem('foz2027_settings_v5');
+      localStorage.removeItem('foz2027_participants_v5');
       scriptUrl = APPS_SCRIPT_URL;
       settings = { ...DEFAULT_SETTINGS };
       participants = [];
       saveLocalState();
       if (scriptUrl) fetchFromGoogleSheets(true);
-      showToast('Dados locais limpos e valor de R$ 1.523,00 restaurado!');
+      showToast('Dados locais limpos!');
     }
 
     function copyPixKey() {
@@ -916,12 +988,12 @@
         });
         showToast(isOrganizerMode
           ? `${name} registrado e confirmado na planilha!`
-          : `Depósito de ${name} enviado para a planilha! Aguardando conferência do comprovante.`
+          : `Depósito de ${name} enviado para a planilha! Aguardando conferência.`
         );
       } else {
         showToast(isOrganizerMode
           ? `${name} adicionado e confirmado na lista!`
-          : `Registro salvo para ${name}! Envie o comprovante no WhatsApp para conferência.`
+          : `Registro salvo para ${name}!`
         );
       }
 
