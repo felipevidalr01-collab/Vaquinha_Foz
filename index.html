@@ -111,7 +111,7 @@
           </span>
           <div>
             <h2 class="font-display font-bold text-amber-950 text-sm sm:text-base">Painel de Controle & Integração Google Sheets</h2>
-            <p class="text-xs text-amber-800">Cole abaixo a URL do Web App do Google Apps Script para sincronizar a vaquinha em tempo real para todos.</p>
+            <p class="text-xs text-amber-800">URL do Web App do Google Apps Script configurada para sincronizar a vaquinha em tempo real.</p>
           </div>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -640,7 +640,7 @@
   <!-- Application Logic -->
   <script>
     // =========================================================================
-    // URL DO WEB APP DO GOOGLE APPS SCRIPT CONECTADA À SUA PLANILHA
+    // URL DO WEB APP DO GOOGLE APPS SCRIPT
     // =========================================================================
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxRs4LDCe-OSANh39eScWrf6vjvXCmgfXl1j2Wjcq0ktHXLdqkDhjPZEwBrS8arqVkrpA/exec";
 
@@ -653,7 +653,7 @@
       targetParticipants: 40
     };
 
-    let scriptUrl = localStorage.getItem('foz2027_script_url') || APPS_SCRIPT_URL;
+    let scriptUrl = (localStorage.getItem('foz2027_script_url') || APPS_SCRIPT_URL).trim();
     let settings = JSON.parse(localStorage.getItem('foz2027_settings_v2')) || { ...DEFAULT_SETTINGS };
     let participants = JSON.parse(localStorage.getItem('foz2027_participants_v2')) || [];
     let isOrganizerMode = false;
@@ -738,6 +738,14 @@
         return;
       }
 
+      if (!scriptUrl.startsWith('https://script.google.com/macros/s/') || !scriptUrl.endsWith('/exec')) {
+        updateSyncStatusUI('error', 'URL do Web App inválida');
+        if (manualTrigger) {
+          showToast('Use a URL do App da Web do Google Apps Script terminada em /exec.', 'warning');
+        }
+        return;
+      }
+
       const refreshIcon = document.getElementById('refresh-icon');
       if (refreshIcon) refreshIcon.classList.add('animate-spin');
       if (manualTrigger) updateSyncStatusUI('syncing');
@@ -747,8 +755,15 @@
           method: 'GET',
           redirect: 'follow'
         });
-        if (!response.ok) throw new Error('Falha HTTP ' + response.status);
-        const data = await response.json();
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+
+        const rawText = await response.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch (_) {
+          throw new Error('Resposta não é JSON (verifique acesso "Qualquer pessoa" e doGet)');
+        }
 
         if (data && data.status === 'ok') {
           if (data.config) {
@@ -775,14 +790,16 @@
           saveLocalState();
           const now = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
           updateSyncStatusUI('connected', `Sincronizado com Google Sheets • ${now}`);
-          if (manualTrigger) showToast('Dados atualizados direto da planilha!');
+          if (manualTrigger) showToast('Conectado e sincronizado com a planilha!');
         } else {
           throw new Error(data.message || 'Resposta inválida da planilha');
         }
       } catch (err) {
         console.error('Erro na sincronização:', err);
-        updateSyncStatusUI('error', 'Falha ao sincronizar planilha');
-        if (manualTrigger) showToast('Não foi possível ler a planilha. Verifique se a implantação está como "Qualquer pessoa".', 'warning');
+        updateSyncStatusUI('error', 'Falha ao conectar na planilha');
+        if (manualTrigger) {
+          showToast(`Falha ao configurar: ${err.message}`, 'warning');
+        }
       } finally {
         if (refreshIcon) refreshIcon.classList.remove('animate-spin');
       }
@@ -800,7 +817,6 @@
           },
           body: JSON.stringify(payload)
         });
-        // Aguarda 1.5s e busca o estado atualizado via doGet
         setTimeout(() => fetchFromGoogleSheets(false), 1500);
         return true;
       } catch (err) {
@@ -811,7 +827,9 @@
 
     // Save Apps Script URL in Organizer Mode
     function saveScriptUrl() {
-      const urlVal = document.getElementById('org-script-url-input').value.trim();
+      const inputEl = document.getElementById('org-script-url-input');
+      const urlVal = (inputEl.value || '').trim() || APPS_SCRIPT_URL;
+      inputEl.value = urlVal;
       scriptUrl = urlVal;
       localStorage.setItem('foz2027_script_url', scriptUrl);
       if (scriptUrl) {
@@ -829,7 +847,7 @@
       if (scriptUrl) {
         pollingInterval = setInterval(() => {
           fetchFromGoogleSheets(false);
-        }, 15000); // Atualiza a cada 15 segundos
+        }, 15000);
       }
     }
 
@@ -849,6 +867,7 @@
 
       if (isOrganizerMode) {
         panel.classList.remove('hidden');
+        document.getElementById('org-script-url-input').value = scriptUrl || APPS_SCRIPT_URL;
         label.textContent = 'Modo Organizador: ON';
         btn.classList.add('border-amber-400', 'bg-amber-500/20', 'text-amber-200');
         showToast('Modo Organizador ativado.');
@@ -885,10 +904,15 @@
     }
 
     function resetDemoData() {
+      localStorage.removeItem('foz2027_script_url');
+      localStorage.removeItem('foz2027_settings_v2');
+      localStorage.removeItem('foz2027_participants_v2');
+      scriptUrl = APPS_SCRIPT_URL;
       settings = { ...DEFAULT_SETTINGS };
       participants = [];
       saveLocalState();
-      showToast('Site zerado (0 participantes e R$ 0,00)!');
+      if (scriptUrl) fetchFromGoogleSheets(true);
+      showToast('Dados locais limpos e URL padrão restaurada!');
     }
 
     // Copy Pix Key using execCommand fallback
@@ -943,7 +967,6 @@
       const todayStr = new Date().toLocaleDateString('pt-BR');
       const estimatedInstallments = Math.max(1, Math.round(amount / (settings.estimatedCost / 12)));
 
-      // Atualiza otimisticamente na tela
       const existingIndex = participants.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
       if (existingIndex !== -1) {
         participants[existingIndex].paid += amount;
@@ -968,7 +991,6 @@
 
       saveLocalState();
 
-      // Envia para o Google Sheets se conectado
       if (scriptUrl) {
         await postToGoogleSheets({
           action: 'registrar_pagamento',
@@ -1125,7 +1147,6 @@
         statusText.innerHTML = `<strong>Status:</strong> Aguardando ${missing} ${missing === 1 ? 'confirmação' : 'confirmações'} para fechar a data oficial e liberar os sinais.`;
       }
 
-      // Sync inputs
       document.getElementById('display-pix-key').value = settings.pixKey;
       document.getElementById('org-script-url-input').value = scriptUrl;
       document.getElementById('org-pix-input').value = settings.pixKey;
@@ -1134,7 +1155,6 @@
       document.getElementById('org-cost-input').value = settings.estimatedCost;
       document.getElementById('org-min-deposit-input').value = settings.minDepositToConfirm;
 
-      // Update datalist for quick name autocomplete
       const datalist = document.getElementById('existing-participants');
       datalist.innerHTML = participants.map(p => `<option value="${p.name}">`).join('');
     }
