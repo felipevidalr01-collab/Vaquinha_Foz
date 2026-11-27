@@ -508,7 +508,7 @@
                 autocomplete="off"
                 required
                 placeholder="Ex: Carlos Eduardo Silva"
-                oninput="filterNameDropdown()"
+                oninput="handleNameInput()"
                 onfocus="filterNameDropdown()"
                 class="w-full text-sm bg-white border border-slate-300 rounded-xl pl-3.5 pr-10 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
@@ -529,28 +529,39 @@
             ></div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div id="existing-user-banner" class="hidden rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900 flex items-center justify-between gap-2">
+            <div>
+              <span class="font-bold block">Participante já cadastrado</span>
+              <span id="existing-user-summary" class="text-[11px] text-emerald-800"></span>
+            </div>
+            <button type="button" onclick="clearSelectedExistingParticipant()" class="text-[11px] font-semibold underline text-emerald-900 hover:text-emerald-700 shrink-0 cursor-pointer">
+              Novo nome
+            </button>
+          </div>
+
+          <div>
+            <label for="part-amount" class="block text-xs font-semibold text-slate-700 mb-1">Valor Depositado (R$)</label>
+            <input type="number" id="part-amount" required min="10" step="0.01" placeholder="130,00" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div id="new-participant-fields" class="space-y-4">
             <div>
               <label for="part-whatsapp" class="block text-xs font-semibold text-slate-700 mb-1">Seu WhatsApp (com DDD)</label>
               <input type="tel" id="part-whatsapp" required placeholder="(35) 99999-9999" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
+
             <div>
-              <label for="part-amount" class="block text-xs font-semibold text-slate-700 mb-1">Valor Depositado (R$)</label>
-              <input type="number" id="part-amount" required min="10" step="0.01" placeholder="130,00" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <label for="part-plan" class="block text-xs font-semibold text-slate-700 mb-1">Modalidade Escolhida</label>
+              <select id="part-plan" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Sinal + Restante Cartão">Sinal + Restante no Cartão</option>
+                <option value="À Vista (Quitação)">À Vista (100% Pago)</option>
+              </select>
             </div>
-          </div>
 
-          <div>
-            <label for="part-plan" class="block text-xs font-semibold text-slate-700 mb-1">Modalidade Escolhida</label>
-            <select id="part-plan" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-              <option value="Sinal + Restante Cartão">Sinal + Restante no Cartão</option>
-              <option value="À Vista (Quitação)">À Vista (100% Pago)</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="part-note" class="block text-xs font-semibold text-slate-700 mb-1">Observação (Opcional)</label>
-            <input type="text" id="part-note" placeholder="Ex: Parcela 1/12 • Quarto casal" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <div>
+              <label for="part-note" class="block text-xs font-semibold text-slate-700 mb-1">Observação (Opcional)</label>
+              <input type="text" id="part-note" placeholder="Ex: Parcela 1/12 • Quarto casal" class="w-full text-sm bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
           </div>
 
           <div class="pt-1 space-y-2.5">
@@ -646,6 +657,57 @@
     let pollingInterval = null;
     let compassClickCount = 0;
     let compassClickTimer = null;
+
+    function findExistingParticipantByName(name) {
+      const clean = String(name || '').trim().toLowerCase();
+      if (!clean) return null;
+      return participants.find(p => p.name.trim().toLowerCase() === clean) || null;
+    }
+
+    function syncFormFieldsWithParticipantName() {
+      const nameInput = document.getElementById('part-name');
+      const extraFields = document.getElementById('new-participant-fields');
+      const banner = document.getElementById('existing-user-banner');
+      const summary = document.getElementById('existing-user-summary');
+      const whatsappInput = document.getElementById('part-whatsapp');
+      const planInput = document.getElementById('part-plan');
+      const noteInput = document.getElementById('part-note');
+
+      if (!nameInput || !extraFields || !whatsappInput) return;
+
+      const matched = findExistingParticipantByName(nameInput.value);
+
+      if (matched) {
+        extraFields.classList.add('hidden');
+        whatsappInput.required = false;
+        whatsappInput.value = matched.whatsapp || '';
+        if (planInput && matched.plan) planInput.value = matched.plan;
+        if (noteInput) noteInput.value = matched.note || '';
+
+        if (banner && summary) {
+          const remaining = Math.max(0, settings.estimatedCost - matched.paid);
+          summary.textContent = `Pago: ${formatBRL(matched.paid)} • Restante: ${formatBRL(remaining)}`;
+          banner.classList.remove('hidden');
+        }
+      } else {
+        extraFields.classList.remove('hidden');
+        whatsappInput.required = true;
+        if (banner) banner.classList.add('hidden');
+      }
+    }
+
+    function clearSelectedExistingParticipant() {
+      const nameInput = document.getElementById('part-name');
+      const whatsappInput = document.getElementById('part-whatsapp');
+      const noteInput = document.getElementById('part-note');
+      if (nameInput) {
+        nameInput.value = '';
+        nameInput.focus();
+      }
+      if (whatsappInput) whatsappInput.value = '';
+      if (noteInput) noteInput.value = '';
+      syncFormFieldsWithParticipantName();
+    }
 
     function handleSecretCompassClick() {
       compassClickCount++;
@@ -755,14 +817,23 @@
       }
     }
 
+    function handleNameInput() {
+      syncFormFieldsWithParticipantName();
+      openNameDropdown();
+    }
+
     function filterNameDropdown() {
+      syncFormFieldsWithParticipantName();
       openNameDropdown();
     }
 
     function selectParticipantFromDropdown(name) {
       const input = document.getElementById('part-name');
       if (input) input.value = name;
+      syncFormFieldsWithParticipantName();
       closeNameDropdown();
+      const amountInput = document.getElementById('part-amount');
+      if (amountInput) amountInput.focus();
     }
 
     document.addEventListener('click', (e) => {
@@ -1022,7 +1093,8 @@
     function sendWhatsAppReceipt() {
       const name = document.getElementById('part-name').value.trim() || 'Participante';
       const amount = document.getElementById('part-amount').value || '130';
-      const plan = document.getElementById('part-plan').value;
+      const existing = findExistingParticipantByName(name);
+      const plan = existing ? (existing.plan || 'Sinal + Restante Cartão') : document.getElementById('part-plan').value;
       const text = encodeURIComponent(
         `Olá! Acabei de registrar meu depósito na *Vaquinha da Viagem - Foz do Iguaçu 2027*:\n\n` +
         `👤 *Nome:* ${name}\n` +
@@ -1043,10 +1115,13 @@
       const submitBtn = document.getElementById('submit-deposit-btn');
 
       const name = nameInput.value.trim();
-      const whatsapp = whatsappInput.value.trim();
       const amount = parseFloat(amountInput.value);
-      const plan = planInput.value;
-      const note = noteInput.value.trim();
+      const existingIndex = participants.findIndex(p => p.name.trim().toLowerCase() === name.toLowerCase());
+      const isExisting = existingIndex !== -1;
+
+      const whatsapp = isExisting ? (participants[existingIndex].whatsapp || '') : whatsappInput.value.trim();
+      const plan = isExisting ? (participants[existingIndex].plan || 'Sinal + Restante Cartão') : planInput.value;
+      const note = isExisting ? (participants[existingIndex].note || '') : noteInput.value.trim();
 
       if (!name || isNaN(amount) || amount <= 0) return;
 
@@ -1057,12 +1132,8 @@
       const todayStr = new Date().toLocaleDateString('pt-BR');
       const estimatedInstallments = Math.max(1, Math.round(amount / (settings.estimatedCost / 12)));
 
-      const existingIndex = participants.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
-      if (existingIndex !== -1) {
+      if (isExisting) {
         participants[existingIndex].paid += amount;
-        participants[existingIndex].plan = plan;
-        if (whatsapp) participants[existingIndex].whatsapp = whatsapp;
-        if (note) participants[existingIndex].note = note;
         participants[existingIndex].date = todayStr;
         if (isOrganizerMode) participants[existingIndex].verified = true;
       } else {
@@ -1107,6 +1178,7 @@
       whatsappInput.value = '';
       amountInput.value = '';
       noteInput.value = '';
+      syncFormFieldsWithParticipantName();
       submitBtn.disabled = false;
       submitBtn.classList.remove('opacity-70');
     }
@@ -1243,6 +1315,7 @@
       document.getElementById('org-min-deposit-input').value = settings.minDepositToConfirm;
 
       renderNameDropdown();
+      syncFormFieldsWithParticipantName();
     }
 
     function renderParticipants() {
