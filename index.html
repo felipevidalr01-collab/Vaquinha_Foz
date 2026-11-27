@@ -161,7 +161,7 @@
         </div>
         <div>
           <label class="block text-[11px] font-semibold text-amber-900 uppercase tracking-wider mb-1">WhatsApp Organizador</label>
-          <input type="text" id="org-whatsapp-input" onchange="updateSettings()" placeholder="5535999999999" class="w-full text-xs bg-white border border-amber-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <input type="text" id="org-whatsapp-input" onchange="updateSettings()" placeholder="5535998707773" class="w-full text-xs bg-white border border-amber-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
         <div>
           <label class="block text-[11px] font-semibold text-amber-900 uppercase tracking-wider mb-1">Meta de Vagas</label>
@@ -642,10 +642,11 @@
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxRs4LDCe-OSANh39eScWrf6vjvXCmgfXl1j2Wjcq0ktHXLdqkDhjPZEwBrS8arqVkrpA/exec";
     const ORGANIZER_PASS = "2307";
     const MIN_DEPOSIT_VALUE = Number((1523 / 12).toFixed(2)); // 126.92
+    const ORGANIZER_WHATSAPP = "5535998707773";
 
     const DEFAULT_SETTINGS = {
       pixKey: 'vaquinha.foz2027@email.com',
-      whatsapp: '5535999999999',
+      whatsapp: ORGANIZER_WHATSAPP,
       estimatedCost: 1523,
       minDepositToConfirm: MIN_DEPOSIT_VALUE,
       targetParticipants: 40
@@ -653,6 +654,9 @@
 
     let scriptUrl = (localStorage.getItem('foz2027_script_url') || APPS_SCRIPT_URL).trim();
     let settings = JSON.parse(localStorage.getItem('foz2027_settings_v5')) || { ...DEFAULT_SETTINGS };
+    if (!settings.whatsapp || settings.whatsapp === '5535999999999') {
+      settings.whatsapp = ORGANIZER_WHATSAPP;
+    }
     if (!settings.minDepositToConfirm || settings.minDepositToConfirm < MIN_DEPOSIT_VALUE) {
       settings.minDepositToConfirm = MIN_DEPOSIT_VALUE;
     }
@@ -954,7 +958,10 @@
         if (data && data.status === 'ok') {
           if (data.config) {
             settings.pixKey = data.config.chave_pix || settings.pixKey;
-            settings.whatsapp = String(data.config.whatsapp_organizador || settings.whatsapp).replace(/\D/g, '');
+            const sheetWhatsapp = String(data.config.whatsapp_organizador || '').replace(/\D/g, '');
+            if (sheetWhatsapp && sheetWhatsapp !== '5535999999999') {
+              settings.whatsapp = sheetWhatsapp;
+            }
             settings.targetParticipants = Number(data.config.meta_vagas) || 40;
             settings.estimatedCost = Number(data.config.valor_estimado_pessoa) || DEFAULT_SETTINGS.estimatedCost;
             settings.minDepositToConfirm = Number(data.config.sinal_minimo) || MIN_DEPOSIT_VALUE;
@@ -1049,7 +1056,7 @@
 
     async function updateSettings() {
       settings.pixKey = document.getElementById('org-pix-input').value.trim() || DEFAULT_SETTINGS.pixKey;
-      settings.whatsapp = document.getElementById('org-whatsapp-input').value.replace(/\D/g, '') || DEFAULT_SETTINGS.whatsapp;
+      settings.whatsapp = document.getElementById('org-whatsapp-input').value.replace(/\D/g, '') || ORGANIZER_WHATSAPP;
       settings.targetParticipants = Math.max(1, Number(document.getElementById('org-target-input').value) || 40);
       settings.estimatedCost = Math.max(100, Number(document.getElementById('org-cost-input').value) || DEFAULT_SETTINGS.estimatedCost);
       settings.minDepositToConfirm = Math.max(MIN_DEPOSIT_VALUE, Number(document.getElementById('org-min-deposit-input').value) || MIN_DEPOSIT_VALUE);
@@ -1099,6 +1106,7 @@
       const amount = document.getElementById('part-amount').value || String(MIN_DEPOSIT_VALUE).replace('.', ',');
       const existing = findExistingParticipantByName(name);
       const plan = existing ? (existing.plan || 'Sinal + Restante Cartão') : document.getElementById('part-plan').value;
+      const targetPhone = (settings.whatsapp || ORGANIZER_WHATSAPP).replace(/\D/g, '') || ORGANIZER_WHATSAPP;
       const text = encodeURIComponent(
         `Olá! Acabei de registrar meu depósito na *Vaquinha da Viagem - Foz do Iguaçu 2027*:\n\n` +
         `👤 *Nome:* ${name}\n` +
@@ -1106,7 +1114,7 @@
         `📋 *Modalidade:* ${plan}\n\n` +
         `Segue o comprovante do Pix abaixo:`
       );
-      window.open(`https://wa.me/${settings.whatsapp}?text=${text}`, '_blank');
+      window.open(`https://wa.me/${targetPhone}?text=${text}`, '_blank');
     }
 
     async function handleDepositSubmit(event) {
