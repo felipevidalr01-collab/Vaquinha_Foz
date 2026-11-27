@@ -113,10 +113,6 @@
           </div>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button onclick="openSetupModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-petrol-900 text-white hover:bg-petrol-800 transition inline-flex items-center gap-1.5 cursor-pointer">
-            <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
-            Guia Rápido Planilha
-          </button>
           <button onclick="resetDemoData()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 transition cursor-pointer">
             Zerar Dados Locais
           </button>
@@ -321,9 +317,13 @@
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <div class="rounded-2xl border border-slate-200 p-4 bg-white">
           <span class="text-xs text-slate-500 block">Serviços Cotados (8 Itens)</span>
-          <span class="font-display font-bold text-xl text-petrol-950">R$ 60.920,00</span>
-          <span class="text-[11px] text-slate-400 block">R$ 1.523,00 por vaga</span>
+          <span class="font-display font-bold text-xl text-petrol-950">R$ 58.360,00</span>
+          <span class="text-[11px] text-slate-400 block">R$ 1.459,00 por vaga</span>
         </div>
+        <div class="rounded-2xl border border-amber-200 p-4 bg-amber-50/60">
+          <span class="text-xs text-amber-800 block">Margem & Ajustes Operacionais</span>
+          <span class="font-display font-bold text-xl text-amber-900">R$ 2.560,00</span>
+          <span class="text-[11px] text-amber-700 block">R$ 64,00 por vaga</span>
         </div>
         <div class="rounded-2xl border border-emerald-200 p-4 bg-emerald-50/60">
           <span class="text-xs text-emerald-800 block">Valor Final da Viagem</span>
@@ -572,56 +572,7 @@
       </div>
     </section>
 
-    <!-- 5. GUIA RÁPIDO -->
-    <section id="guia-planilha" class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="flex items-start gap-3.5">
-          <div class="w-10 h-10 rounded-2xl bg-petrol-100 text-petrol-800 flex items-center justify-center shrink-0 mt-0.5">
-            <i data-lucide="database" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <h3 class="font-display font-bold text-lg text-petrol-950">Sincronização em Tempo Real com Google Sheets</h3>
-            <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
-              Este site atualiza automaticamente a cada <strong>15 segundos</strong> a partir da planilha oficial do grupo.
-            </p>
-          </div>
-        </div>
-        <button onclick="openSetupModal()" class="shrink-0 inline-flex items-center justify-center gap-2 bg-petrol-900 hover:bg-petrol-800 text-white text-xs font-semibold px-4 py-3 rounded-2xl transition cursor-pointer">
-          <i data-lucide="help-circle" class="w-4 h-4 text-emerald-400"></i>
-          Como conectar à Planilha
-        </button>
-      </div>
-    </section>
-
   </main>
-
-  <!-- Modal -->
-  <div id="setup-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h3 class="font-display font-bold text-lg text-petrol-950 flex items-center gap-2">
-          <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-600"></i>
-          Como Ligar o Site ao Google Sheets
-        </h3>
-        <button onclick="closeSetupModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <ol class="space-y-3.5 text-xs sm:text-sm text-slate-700 mt-4 list-decimal list-inside leading-relaxed">
-        <li>Abra sua planilha <strong>Vaquinha_Viagem</strong> e clique em <strong>Extensões → Apps Script</strong>.</li>
-        <li>Cole o código <code class="bg-slate-100 px-1.5 py-0.5 rounded font-semibold">Codigo.gs</code> e salve (<kbd class="bg-slate-100 px-1.5 py-0.5 rounded border">Ctrl+S</kbd>).</li>
-        <li>Clique em <strong>Implantar → Gerenciar implantações</strong> (ou <strong>Nova implantação</strong>).</li>
-        <li>Defina <strong>Quem pode acessar</strong> como <strong>Qualquer pessoa</strong> e implante.</li>
-      </ol>
-
-      <div class="mt-5 flex justify-end">
-        <button onclick="closeSetupModal()" class="bg-petrol-900 hover:bg-petrol-800 text-white text-xs font-semibold px-5 py-2.5 rounded-xl transition cursor-pointer">
-          Entendi
-        </button>
-      </div>
-    </div>
-  </div>
 
   <!-- Footer -->
   <footer class="max-w-6xl mx-auto px-4 sm:px-6 mt-12 pt-6 border-t border-slate-200 text-center sm:flex sm:items-center sm:justify-between text-xs text-slate-500">
@@ -669,13 +620,6 @@
         toast.classList.add('opacity-0', 'translate-y-2');
         setTimeout(() => toast.remove(), 300);
       }, 4500);
-    }
-
-    function openSetupModal() {
-      document.getElementById('setup-modal').classList.remove('hidden');
-    }
-    function closeSetupModal() {
-      document.getElementById('setup-modal').classList.add('hidden');
     }
 
     function saveLocalState() {
